@@ -1,34 +1,55 @@
-# callpulse-delta-etl
-
 # CallPulse — Call-Center Ingestion, Delta Cleaning & SQL Quality Pipeline
 
-An end-to-end mini data engineering project built in **Databricks** with **Unity Catalog**, **Auto Loader (`cloudFiles`)**, **Delta Lake** (Bronze & Silver layers), and **SQL** data-quality validation. Designed as a focused 3-day build (~6–9 hours) with strict namespace isolation so multiple data engineering projects never collide.
+An end-to-end mini data engineering project built using **Databricks**, **Unity Catalog**, **Auto Loader (`cloudFiles`)**, **PySpark**, **Delta Lake**, and **SQL**.
 
-## Project Isolation & Namespace Design
+**CallPulse** demonstrates how to ingest call-center CSV files incrementally into a Bronze Delta table, clean and deduplicate records into a Silver Delta table, handle schema changes and missing values, and validate data quality with SQL—all inside a dedicated namespace so it stays completely isolated from other projects.
 
-To keep **CallPulse** completely separate from other projects and avoid naming collisions:
+* **Project:** CallPulse
+* **Repository:** `callpulse-delta-etl`
+* **Duration:** 3 days (~6–9 hours)
+
+---
+
+## 1. Project Objectives
+
+* Ingest call-center CSV files incrementally using Databricks Auto Loader (`cloudFiles`).
+* Persist raw ingested records and metadata in a Bronze Delta table (`callpulse_bronze_calls`).
+* Track processed files reliably using Auto Loader checkpoints (`callpulse_ckp_vol`).
+* Deduplicate records and standardize data types using PySpark.
+* Capture schema mismatches via `_rescued_data` and handle null/incomplete records explicitly.
+* Produce a clean Silver Delta table (`callpulse_silver_calls`).
+* Run SQL data quality checks and metric queries across the dataset.
+* Keep all resources isolated under a dedicated Unity Catalog schema (`workspace.callpulse`).
+
+---
+
+## 2. Technology Stack
+
+| Technology | Purpose |
+| :--- | :--- |
+| **Databricks** | Lakehouse compute, notebooks, and stream/batch execution |
+| **Unity Catalog** | Governance, namespace isolation, managed volumes, and tables |
+| **Auto Loader (`cloudFiles`)** | Incremental CSV discovery, schema inference/evolution, and checkpointing |
+| **PySpark** | Data type casting, string normalization, deduplication, and quality flags |
+| **Delta Lake** | ACID storage, table history, and Bronze/Silver layers |
+| **SQL** | Row-count audits, duplicate/null checks, and call-center metric queries |
+
+---
+
+## 3. Project Isolation & Namespace Design
+
+To prevent naming collisions or confusion across multiple projects, all **CallPulse** resources live under the `callpulse` schema in the `workspace` catalog:
 
 * **Catalog:** `workspace`
 * **Schema:** `callpulse`
-* **Raw Volume:** `workspace.default` / `workspace.callpulse` -> `callpulse_raw_vol` (landing folder: `calls_incoming/`)
-* **Checkpoint Volume:** `callpulse_ckp_vol` (Auto Loader checkpoints & inferred schemas)
-* **Delta Tables:**
-  * Bronze: `workspace.callpulse.callpulse_bronze_calls`
-  * Silver: `workspace.callpulse.callpulse_silver_calls`
+* **Raw Volume:** `workspace.callpulse.callpulse_raw_vol`
+* **Checkpoint Volume:** `workspace.callpulse.callpulse_ckp_vol`
+* **Bronze Table:** `workspace.callpulse.callpulse_bronze_calls`
+* **Silver Table:** `workspace.callpulse.callpulse_silver_calls`
 
-## Architecture & Medallion Flow
+### Volume Paths
 
 ```text
-[CSV Batch Files]
-      │
-      ▼
 /Volumes/workspace/callpulse/callpulse_raw_vol/calls_incoming/
-      │
-      ▼  Auto Loader (cloudFiles, availableNow=True, checkpointing, _rescued_data)
-workspace.callpulse.callpulse_bronze_calls
-      │
-      ▼  PySpark Deduplication (row_number), Type Casting, Null Flagging
-workspace.callpulse.callpulse_silver_calls
-      │
-      ▼  SQL Audits & Aggregations
-[Data Quality & Call Metrics]
+/Volumes/workspace/callpulse/callpulse_ckp_vol/bronze_calls/
+/Volumes/workspace/callpulse/callpulse_ckp_vol/bronze_calls_schema/
