@@ -53,22 +53,3 @@ To prevent naming collisions or confusion across multiple projects, all **CallPu
 /Volumes/workspace/callpulse/callpulse_raw_vol/calls_incoming/
 /Volumes/workspace/callpulse/callpulse_ckp_vol/bronze_calls/
 /Volumes/workspace/callpulse/callpulse_ckp_vol/bronze_calls_schema/
-
-
-
-
-
-
-[Call-Center CSV Files]
-          │
-          ▼
-/Volumes/workspace/callpulse/callpulse_raw_vol/calls_incoming/
-          │
-          ▼  Auto Loader (cloudFiles, availableNow=True, checkpointing, _rescued_data)
-workspace.callpulse.callpulse_bronze_calls
-          │
-          ▼  PySpark (Type Casting, Trim/Normalize, Deduplication, Null/Quality Flags)
-workspace.callpulse.callpulse_silver_calls
-          │
-          ▼
-[SQL Data Quality Checks & Call Metrics]
