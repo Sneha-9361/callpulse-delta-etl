@@ -12,6 +12,7 @@ An end-to-end mini data engineering project built using **Databricks**, **Unity 
 
 ## 1. Project Objectives
 
+
 * Ingest call-center CSV files incrementally using Databricks Auto Loader (`cloudFiles`).
 * Persist raw ingested records and metadata in a Bronze Delta table (`callpulse_bronze_calls`).
 * Track processed files reliably using Auto Loader checkpoints (`callpulse_ckp_vol`).
